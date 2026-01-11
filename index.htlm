@@ -1,0 +1,104 @@
+<script>
+let produtos = {
+    refri: [ 
+        {id:'r1', n:'Coca 200ml', p:3, s:true}, {id:'r2', n:'Coca 350ml', p:6, s:true},
+        {id:'r3', n:'Coca Zero 200ml', p:3, s:true}, {id:'r4', n:'Coca Zero 350ml', p:6, s:true},
+        {id:'r5', n:'Guaraná 200ml', p:3, s:true}, {id:'r6', n:'Guaraná 350ml', p:6, s:true},
+        {id:'r7', n:'Sukita 350ml', p:6, s:true}
+    ],
+    sucos: [{id:'s1', n:'Uva', p:3, s:true}, {id:'s2', n:'Maracujá', p:3, s:true}, {id:'s3', n:'Pêssego', p:3, s:true}],
+    geladinhos: [{id:'g1', n:'Maracuja', p:7, s:true}, {id:'g2', n:'Morango', p:7, s:true}, {id:'g3', n:'Oreo', p:7, s:true}, {id:'g4', n:'Paçoca', p:7, s:true}]
+};
+
+let bairros = [
+    {n: "Selecione o Bairro", v: 0}, {n: "Centro", v: 0}, {n: "São Conrado", v: 0},
+    {n: "Conceição de Itaguá", v: 9}, {n: "Abero", v: 6}, {n: "Aguas claras", v: 20}, {n: "Barroca", v: 6},
+    {n: "Beiro rio", v: 7}, {n: "Bela vista", v: 5}, {n: "Brumado", v: 8}, {n: "Canto do rio", v: 5},
+    {n: "Centro administrativo", v: 6}, {n: "Coabh", v: 5}, {n: "Coabitação", v: 5}, {n: "Condomínio asa ville", v: 6},
+    {n: "Quintas d rio manso", v: 19}, {n: "Dom Bosco", v: 6}, {n: "Faculdade asa", v: 6}, {n: "Grajaú", v: 6},
+    {n: "Inhotim", v: 9}, {n: "Ipiranga", v: 5}, {n: "Jota", v: 5}, {n: "Lourdes", v: 5}, {n: "Monte Cristo", v: 8},
+    {n: "Pinheiros", v: 7}, {n: "Pires", v: 9}, {n: "Planalto", v: 5}, {n: "Progresso 2", v: 5}, {n: "Regina Célia", v: 5},
+    {n: "Retiro Do Brumado", v: 9}, {n: "Salgado filho", v: 6}, {n: "Santa efigenia", v: 5}, {n: "São judas", v: 6},
+    {n: "Serra verde", v: 5}, {n: "Silva Prado", v: 5}, {n: "Soares", v: 9}, {n: "Upa hospital", v: 6}, {n: "Córrego fundo", v: 15}
+];
+
+function render() {
+    const n1 = document.getElementById('adm-n1').value;
+    const n2 = document.getElementById('adm-n2').value;
+    document.getElementById('cli-almoco').innerHTML = `
+        <div class="item-row"><span>${n1}</span><select class="p-item" data-n="${n1}" onchange="gerarMensagem()"><option value="0">Não</option><option value="20">Média (20,00)</option><option value="22">Grande (22,00)</option></select></div>
+        <div class="item-row"><span>${n2}</span><select class="p-item" data-n="${n2}" onchange="gerarMensagem()"><option value="0">Não</option><option value="20">Média (20,00)</option><option value="22">Grande (22,00)</option></select></div>`;
+    
+    const rl = (id, l) => document.getElementById(id).innerHTML = l.map(i => `<div class="item-row"><span>${i.n}</span><input type="number" class="p-qtd" data-n="${i.n}" data-p="${i.p}" value="0" min="0" onchange="gerarMensagem()" style="width:50px"></div>`).join('');
+    
+    rl('cli-refri', produtos.refri); 
+    rl('cli-sucos', produtos.sucos); 
+    rl('cli-geladinhos', produtos.geladinhos);
+    
+    document.getElementById('sel-bairro').innerHTML = bairros.map(b => `<option value="${b.v}">${b.n} (Frete R$ ${b.v.toFixed(2)})</option>`).join('');
+    gerarMensagem();
+}
+
+function toggleTroco() {
+    const pgto = document.getElementById('sel-pgto').value;
+    document.getElementById('box-troco').classList.toggle('hidden', pgto !== 'Dinheiro');
+}
+
+function gerarMensagem() {
+    let total = 0;
+    let msg = `*LM GOURMET - NOVO PEDIDO*%0A⏰ ${new Date().toLocaleTimeString()}%0A%0A`;
+    
+    // Almoços
+    document.querySelectorAll('.p-item').forEach(s => { 
+        if(parseFloat(s.value) > 0) { 
+            total += parseFloat(s.value); 
+            msg += `🍱 *${s.dataset.n}*: ${s.options[s.selectedIndex].text}%0A`; 
+        } 
+    });
+
+    // Bebidas e Geladinhos
+    document.querySelectorAll('.p-qtd').forEach(i => { 
+        if(parseInt(i.value) > 0) { 
+            total += (parseInt(i.value) * parseFloat(i.dataset.p)); 
+            msg += `✅ *${i.value}x ${i.dataset.n}*%0A`; 
+        } 
+    });
+
+    // Frete
+    let bSelect = document.getElementById('sel-bairro');
+    let frete = parseFloat(bSelect.value);
+    total += frete;
+
+    // Endereço
+    let rua = document.getElementById('end-rua').value;
+    let num = document.getElementById('end-num').value;
+    let bairro = bSelect.options[bSelect.selectedIndex].text;
+
+    msg += `%0A📍 *Entrega:* ${rua}, ${num} - ${bairro}`;
+    msg += `%0A💳 *Pagamento:* ${document.getElementById('sel-pgto').value}`;
+    
+    if(document.getElementById('sel-pgto').value === 'Dinheiro') {
+        msg += ` (Troco para ${document.getElementById('inp-troco').value})`;
+    }
+
+    msg += `%0A%0A💰 *TOTAL: R$ ${total.toFixed(2)}*`;
+    
+    document.getElementById('resumo-total').innerText = total.toFixed(2);
+    document.getElementById('btn-whatsapp').href = `wa.me{msg}`;
+}
+
+function validar(e) {
+    let rua = document.getElementById('end-rua').value;
+    let bairro = document.getElementById('sel-bairro').selectedIndex;
+    if(bairro === 0 || rua === "") {
+        e.preventDefault();
+        alert("Por favor, preencha o endereço e o bairro!");
+    }
+}
+
+function abrirAdmin() { document.getElementById('painel-admin').style.display = 'block'; }
+function fecharAdmin() { document.getElementById('painel-admin').style.display = 'none'; render(); }
+
+// Inicialização
+window.onload = render;
+</script>
